@@ -22,6 +22,7 @@ import {
   type BaseScreen,
   type OverlayScreen,
   type ScreenName,
+  type CharacterChoice,
   type ScreenProps,
   type UIEvents,
 } from './types.ts';
@@ -49,12 +50,16 @@ export interface UI {
   setAccent(hex: string): boolean;
   /** One of the bundled HUD fonts: rounded, blocky, handwritten, pixel, serif. */
   setHudFont(name: string): boolean;
+  /** Face pictures (image URLs by skin id) for the title screen's character picker. */
+  setCharacterFaces(faces: ReadonlyMap<string, string>): void;
   dispose(): void;
 }
 
 export interface CreateUIOptions {
   /** Where name and settings are remembered. Defaults to localStorage when available. */
   store?: KeyValueStore | null;
+  /** The title screen's character picker. Defaults to the starter skins by their skin names. */
+  characters?: readonly CharacterChoice[];
 }
 
 function defaultStore(): KeyValueStore | null {
@@ -93,12 +98,14 @@ export function createUI(root: HTMLElement, options: CreateUIOptions = {}): UI {
       } else ui.show('settings');
     },
     close: (screen) => ui.hide(screen),
+    characters: options.characters,
   };
 
+  const titleScreen = createTitleScreen(ctx);
   const lobby = h(doc, 'section', { class: 'wr-screen wr-lobby' });
   const hud = createHud(ctx);
   const screens: { [K in Exclude<ScreenName, 'none' | 'lobby'>]: Screen<ScreenProps[K]> } = {
-    title: createTitleScreen(ctx),
+    title: titleScreen,
     loading: createLoadingScreen(ctx),
     hud,
     results: createResultsScreen(ctx),
@@ -192,6 +199,9 @@ export function createUI(root: HTMLElement, options: CreateUIOptions = {}): UI {
       if (!stack) return false;
       docEl.style.setProperty('--hud-font', stack);
       return true;
+    },
+    setCharacterFaces(faces) {
+      titleScreen.setFaces(faces);
     },
     dispose() {
       doc.removeEventListener('keydown', onKey);
