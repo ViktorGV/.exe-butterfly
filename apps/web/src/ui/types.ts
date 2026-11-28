@@ -126,9 +126,3 @@ export type OverlayScreen = (typeof OVERLAY_SCREENS)[number];
 export function isOverlay(name: ScreenName): name is OverlayScreen {
   return (OVERLAY_SCREENS as readonly string[]).includes(name);
 }
-
-/** One choice in the title screen's character picker: the skin it sends to the room and the racer's name. */
-export interface CharacterChoice {
-  skinId: string;
-  name: string;
-}

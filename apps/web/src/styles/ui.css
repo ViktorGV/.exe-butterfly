@@ -1914,3 +1914,33 @@
   background-size: contain;
   background-position: center bottom;
 }
+
+/* The room's character picker sits in one row of seven face tiles (first names under them), so the room fits
+   on the screen without scrolling. */
+.wr-theme-grid.wr-char-grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.wr-theme-grid.wr-char-grid .wr-char-card {
+  min-height: 0;
+  padding: 0 0 4px;
+  border-radius: 12px;
+  text-align: center;
+}
+.wr-theme-grid.wr-char-grid .wr-char-face {
+  height: auto;
+  aspect-ratio: 1 / 1;
+}
+.wr-theme-grid.wr-char-grid .wr-theme-name {
+  padding: 0 2px;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 420px) {
+  .wr-theme-grid.wr-char-grid .wr-theme-name {
+    padding: 0 1px;
+    font-size: 10px;
+  }
+}
