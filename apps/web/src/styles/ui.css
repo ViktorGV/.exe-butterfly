@@ -1894,3 +1894,10 @@
 .wr-join-main-row .wr-btn {
   white-space: nowrap;
 }
+
+/* Character picker: each card shows the racer's face (rendered by the game) over the racer's colour. */
+.wr-theme-grid .wr-char-card .wr-char-face {
+  height: 84px;
+  background-size: contain;
+  background-position: center bottom;
+}

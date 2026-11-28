@@ -1,7 +1,7 @@
 // What every screen gets from createUI.
 import type { Emitter } from '../emitter.ts';
 import type { KeyValueStore, UISettings } from '../settings.ts';
-import type { UIEvents } from '../types.ts';
+import type { CharacterChoice, UIEvents } from '../types.ts';
 
 export interface ScreenContext {
   doc: Document;
@@ -13,6 +13,8 @@ export interface ScreenContext {
   open(screen: 'settings' | 'pause'): void;
   /** Closes an overlay. */
   close(screen: 'settings' | 'pause' | 'error'): void;
+  /** The title screen's character picker (the game passes its racers); missing = the starter skins by name. */
+  characters?: readonly CharacterChoice[];
 }
 
 export interface Screen<P> {

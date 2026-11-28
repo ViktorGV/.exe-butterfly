@@ -9,6 +9,7 @@ import {
   BUILTIN_SKIN_PACKS,
   DEFAULT_THEME_ID,
   pickStarterSkin,
+  STARTER_SKIN_IDS,
   VOTE_THEME_IDS,
 } from '@wobble/shared/assets/index';
 import { DEFAULT_COURSE_ID } from '@wobble/shared/course/recipes/index';
@@ -37,6 +38,7 @@ import { createKillStats } from '../butterfly/killStats.ts';
 import { newClientId } from '../net/clientId.ts';
 import { createNetClient, getServerUrl, type NetSession } from '../net/index.ts';
 import { createRacerFarTier } from '../racers/far.ts';
+import { renderRacerFaces } from '../racers/faces.ts';
 import { createNearRacerWobbler, createRacerWobbler, prepareRacersLater, racerForSkin } from '../racers/play.ts';
 import { createPodium, podiumPlacement, type PodiumSpot } from './podium.ts';
 import { createCourseRuntime, type SpawnPoint } from '../course/index.ts';
@@ -98,7 +100,12 @@ export function startGame({ canvas, uiRoot, touchRoot, query = '', extraPacks = 
   const fadePads = compileFadePads(courseDef.entities);
   setFadeSource((id, at) => fade.since(id, at));
 
-  const ui = createUI(uiRoot);
+  // The character picker: one starter skin per racer, shown with the racer's name (faces follow, below).
+  const characters = STARTER_SKIN_IDS.map((id) => ({
+    skinId: id,
+    name: racerForSkin(resolveBuiltin(id)?.data).name,
+  }));
+  const ui = createUI(uiRoot, { characters });
   const engine = createEngine({ canvas });
   const { scene } = engine;
   const fx = createFx({ scene }); // game-feel effects (#29): one pooled Points draw call
@@ -314,6 +321,15 @@ export function startGame({ canvas, uiRoot, touchRoot, query = '', extraPacks = 
   ];
   // Your racer is built now; the others are built in the background once the title is up. ?racer=<id> picks one.
   prepareRacersLater();
+  // Faces for the character picker, rendered once the pre-built racers have loaded.
+  void renderRacerFaces(characters.map((c) => racerForSkin(resolveBuiltin(c.skinId)?.data))).then((byRacer) => {
+    const bySkin = new Map<string, string>();
+    for (const c of characters) {
+      const url = byRacer.get(racerForSkin(resolveBuiltin(c.skinId)?.data).id);
+      if (url) bySkin.set(c.skinId, url);
+    }
+    ui.setCharacterFaces(bySkin);
+  });
   const racerParam = params.get('racer');
   let wobbler = createRacerWobbler(racerParam ? { name: racerParam } : (skinPack.data as SkinDef));
   scene.add(wobbler.object3d);

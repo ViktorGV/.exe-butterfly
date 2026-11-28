@@ -1,13 +1,19 @@
 // Title screen: wordmark, name, character, Join with code (main), Create room, Settings. (No Solo practice
 // button: the game still handles 'play:solo', but the menu does not offer it.)
-import { BUILTIN_SKIN_PACKS, skinSwatch } from '@wobble/shared/assets/index';
+import { BUILTIN_SKIN_PACKS, STARTER_SKIN_IDS, skinSwatch } from '@wobble/shared/assets/index';
 import type { SkinDef } from '@wobble/shared/types';
 import { LIMITS } from '@wobble/shared/constants';
 import { button, h } from '../dom.ts';
 import { isValidRoomCode, loadName, sanitizeName, sanitizeRoomCode, saveName } from '../settings.ts';
 import { STRINGS } from '../strings.ts';
-import type { TitleProps } from '../types.ts';
+import type { CharacterChoice, TitleProps } from '../types.ts';
 import { focusSoon, type Screen, type ScreenContext } from './context.ts';
+
+/** The title screen, plus a way to show the racers' faces in the character picker once they are rendered. */
+export interface TitleScreen extends Screen<TitleProps> {
+  /** Face pictures by skin id (image URLs). */
+  setFaces(faces: ReadonlyMap<string, string>): void;
+}
 
 export function createWordmark(doc: Document): HTMLElement {
   const letters = Array.from(STRINGS.wordmarkTop).map((ch, i) =>
@@ -27,7 +33,7 @@ export function createWordmark(doc: Document): HTMLElement {
   );
 }
 
-export function createTitleScreen(ctx: ScreenContext): Screen<TitleProps> {
+export function createTitleScreen(ctx: ScreenContext): TitleScreen {
   const { doc, events, store } = ctx;
   const nameInput = h(doc, 'input', {
     id: 'wr-name',
@@ -43,32 +49,39 @@ export function createTitleScreen(ctx: ScreenContext): Screen<TitleProps> {
   nameInput.value = loadName(store);
   const nameLabel = h(doc, 'label', { class: 'wr-label', for: 'wr-name' }, STRINGS.nameLabel);
 
-  // Character picker: the chosen skin is remembered and sent to the room when you join or create a room.
+  // Character picker: one card per racer (its name, and its face once the game has rendered it). The chosen
+  // skin is remembered and sent to the room when you join or create a room.
   const SKIN_KEY = 'wr.skin';
-  const skins = BUILTIN_SKIN_PACKS.filter((p) => !p.id.startsWith('b:fixture'));
-  let skinId = skins[0]?.id ?? '';
+  const choices: readonly CharacterChoice[] =
+    ctx.characters ??
+    STARTER_SKIN_IDS.map((id) => ({ skinId: id, name: BUILTIN_SKIN_PACKS.find((p) => p.id === id)?.name ?? id }));
+  let skinId = choices[0]?.skinId ?? '';
   try {
     const saved = store?.getItem(SKIN_KEY);
-    if (saved && skins.some((p) => p.id === saved)) skinId = saved;
+    if (saved && choices.some((c) => c.skinId === saved)) skinId = saved;
   } catch {
     // storage blocked: first character
   }
-  const skinBtns = skins.map((p) => {
-    const sw = skinSwatch(p.data as SkinDef);
-    const b = button(doc, '', 'wr-theme-card', () => {
-      skinId = p.id;
+  const facePics = new Map<string, HTMLElement>();
+  const skinBtns = choices.map((c) => {
+    const pack = BUILTIN_SKIN_PACKS.find((p) => p.id === c.skinId);
+    const sw = pack ? skinSwatch(pack.data as SkinDef) : null;
+    const b = button(doc, '', 'wr-theme-card wr-char-card', () => {
+      skinId = c.skinId;
       try {
-        store?.setItem(SKIN_KEY, p.id);
+        store?.setItem(SKIN_KEY, c.skinId);
       } catch {
         // not remembered
       }
       skinBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
     });
-    b.title = p.name;
-    b.setAttribute('aria-label', p.name);
-    b.setAttribute('aria-pressed', String(p.id === skinId));
-    b.style.setProperty('--card-color', sw.colors[0] ?? '#ccc');
-    b.append(h(doc, 'span', { class: 'wr-theme-name' }, p.name));
+    b.title = c.name;
+    b.setAttribute('aria-label', c.name);
+    b.setAttribute('aria-pressed', String(c.skinId === skinId));
+    b.style.setProperty('--card-color', sw?.colors[0] ?? '#ccc');
+    const pic = h(doc, 'span', { class: 'wr-theme-pic wr-char-face', 'aria-hidden': 'true' });
+    facePics.set(c.skinId, pic);
+    b.append(pic, h(doc, 'span', { class: 'wr-theme-name' }, c.name));
     return b;
   });
   const skinField = h(
@@ -156,6 +169,9 @@ export function createTitleScreen(ctx: ScreenContext): Screen<TitleProps> {
       if (props?.name != null) nameInput.value = sanitizeName(props.name, '');
       codeErr.textContent = '';
       focusSoon(codeInput);
+    },
+    setFaces(faces) {
+      for (const [id, url] of faces) facePics.get(id)?.style.setProperty('--card-image', `url("${url}")`);
     },
   };
 }
