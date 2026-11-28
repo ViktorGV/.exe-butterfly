@@ -100,12 +100,12 @@ export function startGame({ canvas, uiRoot, touchRoot, query = '', extraPacks = 
   const fadePads = compileFadePads(courseDef.entities);
   setFadeSource((id, at) => fade.since(id, at));
 
-  // The character picker: one starter skin per racer, shown with the racer's name (faces follow, below).
+  // The room's character picker: one starter skin per racer, shown with the racer's name (faces follow, below).
   const characters = STARTER_SKIN_IDS.map((id) => ({
     skinId: id,
     name: racerForSkin(resolveBuiltin(id)?.data).name,
   }));
-  const ui = createUI(uiRoot, { characters });
+  const ui = createUI(uiRoot);
   const engine = createEngine({ canvas });
   const { scene } = engine;
   const fx = createFx({ scene }); // game-feel effects (#29): one pooled Points draw call
@@ -321,15 +321,21 @@ export function startGame({ canvas, uiRoot, touchRoot, query = '', extraPacks = 
   ];
   // Your racer is built now; the others are built in the background once the title is up. ?racer=<id> picks one.
   prepareRacersLater();
-  // Faces for the character picker, rendered once the pre-built racers have loaded.
+  // Faces for the room's character picker, rendered once the pre-built racers have loaded.
+  const faceBySkin = new Map<string, string>();
+  /** Room picker face tiles waiting for their picture, by skin id. */
+  const roomFacePics = new Map<string, HTMLElement>();
   void renderRacerFaces(characters.map((c) => racerForSkin(resolveBuiltin(c.skinId)?.data))).then((byRacer) => {
-    const bySkin = new Map<string, string>();
     for (const c of characters) {
       const url = byRacer.get(racerForSkin(resolveBuiltin(c.skinId)?.data).id);
-      if (url) bySkin.set(c.skinId, url);
+      if (url) faceBySkin.set(c.skinId, url);
     }
-    ui.setCharacterFaces(bySkin);
+    for (const [id, pic] of roomFacePics) showFace(pic, id);
   });
+  function showFace(pic: HTMLElement, skinId: string): void {
+    const url = faceBySkin.get(skinId);
+    if (url) pic.style.setProperty('--card-image', `url("${url}")`);
+  }
   const racerParam = params.get('racer');
   let wobbler = createRacerWobbler(racerParam ? { name: racerParam } : (skinPack.data as SkinDef));
   scene.add(wobbler.object3d);
@@ -787,19 +793,28 @@ export function startGame({ canvas, uiRoot, touchRoot, query = '', extraPacks = 
       ballot.update(vote, myVote);
       updateStatus();
     });
-    // Character picker, built once: tap a character to switch; the server tells everyone (roomPatch).
-    const lobbySkins = BUILTIN_SKIN_PACKS.filter((p) => !p.id.startsWith('b:fixture'));
-    const skinBtns = lobbySkins.map((p) => {
-      const b = button(document, p.name, 'wr-theme-card', () => {
-        session.setSkin(p.id);
+    // Character picker, built once: one face tile per racer, as on the title screen. Tap a character to switch;
+    // the server tells everyone (roomPatch).
+    roomFacePics.clear();
+    const skinBtns = characters.map((c) => {
+      const b = button(document, '', 'wr-theme-card wr-char-card', () => {
+        session.setSkin(c.skinId);
         try {
-          localStorage.setItem('wr.skin', p.id);
+          localStorage.setItem('wr.skin', c.skinId);
         } catch {
           // not remembered
         }
-        markSkin(p.id);
+        markSkin(c.skinId);
       });
-      b.dataset.skin = p.id;
+      b.dataset.skin = c.skinId;
+      b.title = c.name;
+      b.setAttribute('aria-label', c.name);
+      const color = resolveBuiltin(c.skinId)?.data as SkinDef | undefined;
+      b.style.setProperty('--card-color', color?.body.color ?? '#ccc');
+      const pic = h(document, 'span', { class: 'wr-theme-pic wr-char-face', 'aria-hidden': 'true' });
+      roomFacePics.set(c.skinId, pic);
+      showFace(pic, c.skinId);
+      b.append(pic, h(document, 'span', { class: 'wr-theme-name' }, c.name.split(' ')[0] ?? c.name));
       return b;
     });
     const markSkin = (id: string | undefined) =>
@@ -807,7 +822,7 @@ export function startGame({ canvas, uiRoot, touchRoot, query = '', extraPacks = 
     const skinPicker = h(
       document,
       'div',
-      { class: 'wr-theme-grid', role: 'group', 'aria-label': 'Character' },
+      { class: 'wr-theme-grid wr-char-grid', role: 'group', 'aria-label': 'Character' },
       ...skinBtns,
     );
     const status = document.createTextNode('');
