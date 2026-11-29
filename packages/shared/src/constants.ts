@@ -272,7 +272,7 @@ export const WIRE = Object.freeze({
  * Every player still racing who pushed or shot anyone goes back one checkpoint; the peaceful are spared.
  */
 export const NUKE = Object.freeze({
-  THRESHOLD: 200,
+  THRESHOLD: 100,
   /** How long the client animation runs before the hit players are sent back (ms). */
   DELAY_MS: 1800,
 });
