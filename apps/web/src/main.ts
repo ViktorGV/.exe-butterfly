@@ -3,6 +3,10 @@ import type { Pack } from '@wobble/shared/types';
 import { startGame } from './app/game.ts';
 import { loadBakedRacers } from './racers/baked.ts';
 import { eventPackUrl, loadThemeChoice } from './app/themes.ts';
+import { preventZoom } from './input/noZoom.ts';
+
+// No double-tap or pinch zoom on phones (iOS ignores user-scalable=no).
+preventZoom(document);
 
 // The theme is the one picked on the title screen (Classic by default); ?theme= overrides it, and
 // ?skin=e:skin-<name> previews a generated skin. Event packs are fetched from /event/packs/.
