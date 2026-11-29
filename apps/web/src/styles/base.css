@@ -11,6 +11,9 @@
 
 * {
   box-sizing: border-box;
+  /* touch-action is not inherited, and iOS checks the element under the finger: no double-tap zoom anywhere.
+     Elements that set their own (none, pan-y) keep it. */
+  touch-action: manipulation;
 }
 
 html,
