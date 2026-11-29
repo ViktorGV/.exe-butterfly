@@ -40,8 +40,8 @@ describe('fading platforms', () => {
     expect(topY(pad(true), 5)).toBeCloseTo(2, 6);
     c.trigger(7, 5);
     expect(topY(pad(false), 6)).toBeCloseTo(2, 6); // a normal platform with the same id ignores the clock
-    expect(Math.abs(topY(pad(true), 7) - 2)).toBeLessThan(0.2); // wobbling, still there
-    expect(fadeGone(7, 7)).toBe(false);
+    expect(Math.abs(topY(pad(true), 5 + FADE.WARN_S / 2) - 2)).toBeLessThan(0.2); // wobbling, still there
+    expect(fadeGone(7, 5 + FADE.WARN_S / 2)).toBe(false);
     expect(topY(pad(true), 5 + FADE.WARN_S + 0.1)).toBeLessThan(-100); // dropped away
     expect(fadeGone(7, 5 + FADE.WARN_S + 0.1)).toBe(true);
     expect(topY(pad(true), 5 + FADE.WARN_S + FADE.GONE_S + 0.1)).toBeCloseTo(2, 6); // back

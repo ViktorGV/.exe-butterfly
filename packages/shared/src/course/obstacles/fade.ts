@@ -11,7 +11,7 @@
 // checks the player and its bots itself.
 
 /** Seconds a touched tile wobbles before it drops, and seconds it stays gone before coming back. */
-export const FADE = Object.freeze({ WARN_S: 3, GONE_S: 5 });
+export const FADE = Object.freeze({ WARN_S: 1, GONE_S: 5 });
 /** How far a gone tile drops (out of reach and out of sight). */
 const DROP_M = 600;
 

@@ -84,7 +84,7 @@ export const movingPlatform = defineKind({
     phase: num(0, -1e6, 1e6),
     ease: z.enum(['sine', 'linear']).catch('sine'),
     slot: slot('platformB'),
-    /** a fading platform (fade.ts): 3 s after someone lands on it, it drops away for a while */
+    /** a fading platform (fade.ts): 1 s after someone lands on it, it drops away for a while */
     fade: z.boolean().catch(false),
     /** fades too, but only once a `fade` platform of the same `fadeRun` has dropped (fadeTouch.ts) */
     fadeLate: z.boolean().catch(false),
